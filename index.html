@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giáng Sinh An Lành - LED Christmas Scene</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Mali:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050203;
+      font-family: 'Mali', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #fff;
+      user-select: none;
+    }
+
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Greeting Card Overlay */
+    .card-wrapper {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      transform: scale(0.86) translateY(24px);
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-wrapper.show {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    .card-stack {
+      position: relative;
+      width: min(440px, 92vw);
+      max-height: 86vh;
+    }
+
+    /* Yellow sticky note behind */
+    .sticky-back {
+      position: absolute;
+      inset: -6px -14px -10px 14px;
+      background: #fef3b0;
+      border-radius: 6px;
+      transform: rotate(3.5deg);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      z-index: 0;
+    }
+
+    /* Main notebook card */
+    .notebook-card {
+      position: relative;
+      z-index: 1;
+      background: #fff7f7;
+      border-radius: 8px;
+      padding: 28px 26px 26px 46px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      color: #3e2723;
+      min-height: 360px;
+      overflow-y: auto;
+      max-height: 82vh;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 27px,
+        rgba(235, 195, 195, 0.35) 28px
+      );
+      background-position: 0 64px;
+    }
+
+    /* Spiral holes on left */
+    .notebook-holes {
+      position: absolute;
+      left: 14px;
+      top: 18px;
+      bottom: 18px;
+      width: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .notebook-hole {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #231618;
+      box-shadow: inset 1px 2px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Paperclip top-left */
+    .paperclip {
+      position: absolute;
+      top: -18px;
+      left: 28px;
+      width: 30px;
+      height: 62px;
+      border: 4.5px solid #e95378;
+      border-radius: 16px;
+      z-index: 3;
+      transform: rotate(-10deg);
+      pointer-events: none;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .paperclip::after {
+      content: '';
+      position: absolute;
+      inset: 6px 4px -4px 4px;
+      border: 4px solid #e95378;
+      border-bottom: none;
+      border-radius: 12px 12px 0 0;
+    }
+
+    /* Pink heart sticky tab top-right */
+    .heart-tab {
+      position: absolute;
+      top: -16px;
+      right: 52px;
+      width: 64px;
+      height: 44px;
+      background: #f9b4c4;
+      border-radius: 4px;
+      transform: rotate(6deg);
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      pointer-events: none;
+    }
+
+    .heart-tab svg {
+      width: 22px;
+      height: 22px;
+      fill: #d82b56;
+    }
+
+    .card-close-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(217, 43, 75, 0.25);
+      background: rgba(255, 255, 255, 0.85);
+      color: #c92542;
+      font-size: 18px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 4;
+      transition: background 0.2s, transform 0.15s, color 0.2s;
+    }
+
+    .card-close-btn:hover {
+      background: #d92b4b;
+      color: #fff;
+      transform: scale(1.08);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.9rem, 5vw, 2.35rem);
+      font-weight: 700;
+      color: #d92b4b;
+      letter-spacing: 0.5px;
+      line-height: 1.1;
+    }
+
+    .santa-badge {
+      font-size: 1.6rem;
+      line-height: 1;
+      display: inline-block;
+      animation: bounce-gentle 2.4s ease-in-out infinite;
+    }
+
+    @keyframes bounce-gentle {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-4px) rotate(4deg); }
+    }
+
+    .card-body {
+      font-family: 'Mali', cursive, sans-serif;
+      font-size: clamp(0.92rem, 2.5vw, 1.02rem);
+      line-height: 1.75;
+      color: #3a2320;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .card-body .highlight-end {
+      display: block;
+      margin-top: 8px;
+      font-weight: 700;
+      font-size: 1.08em;
+      color: #c92542;
+      letter-spacing: 0.6px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: #d92b4b;
+      vertical-align: text-bottom;
+      margin-left: 2px;
+      animation: blink 0.8s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Subtle floating controls */
+    .controls {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .ctrl-btn {
+      background: rgba(20, 10, 12, 0.72);
+      color: #fce7b2;
+      border: 1px solid rgba(252, 231, 178, 0.28);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(45, 18, 22, 0.9);
+      border-color: rgba(252, 231, 178, 0.65);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(0);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(217, 43, 75, 0.35);
+      border-color: rgba(252, 231, 178, 0.7);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+
+  <div class="card-wrapper" id="greetingCard" aria-hidden="true">
+    <div class="card-stack">
+      <div class="sticky-back"></div>
+      <div class="paperclip"></div>
+      <div class="heart-tab">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+        </svg>
+      </div>
+      <div class="notebook-card">
+        <button class="card-close-btn" id="btnCloseCard" type="button" aria-label="Đóng thiệp">×</button>
+        <div class="notebook-holes" aria-hidden="true">
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+          <span class="notebook-hole"></span>
+        </div>
+        <div class="card-header">
+          <span class="card-title">merry christmas</span>
+          <span class="santa-badge" aria-hidden="true">🎅</span>
+        </div>
+        <div class="card-body" id="cardText"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="btnReplay" type="button">↻ Xem lại</button>
+    <button class="ctrl-btn" id="btnMusic" type="button">🎵 Nhạc: Tắt</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene-canvas');
+    const ctx = canvas.getContext('2d');
+    const greetingCard = document.getElementById('greetingCard');
+    const cardTextEl = document.getElementById('cardText');
+    const btnReplay = document.getElementById('btnReplay');
+    const btnCloseCard = document.getElementById('btnCloseCard');
+    const btnMusic = document.getElementById('btnMusic');
+
+    let VW = window.innerWidth;
+    let VH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      VW = window.innerWidth;
+      VH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = VW * dpr;
+      canvas.height = VH * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildSceneLEDs();
+    }
+
+    function getScale() {
+      return Math.min(VW / 880, VH / 520);
+    }
+
+    let ledGroups = {
+      window: [],
+      rug: [],
+      fireplace: [],
+      wreath: [],
+      tree: [],
+      text: []
+    };
+
+    const snowflakes = [];
+    for (let i = 0; i < 95; i++) {
+      snowflakes.push({
+        x: Math.random() * 2000,
+        y: Math.random() * 1200,
+        r: 1 + Math.random() * 1.8,
+        speed: 18 + Math.random() * 34,
+        drift: (Math.random() - 0.5) * 16,
+        alpha: 0.25 + Math.random() * 0.55
+      });
+    }
+
+    const orbTrail = [];
+
+    function sampleTextLEDs() {
+      const off = document.createElement('canvas');
+      off.width = 620;
+      off.height = 110;
+      const octx = off.getContext('2d');
+      octx.clearRect(0, 0, off.width, off.height);
+      octx.fillStyle = '#ffd54f';
+      octx.font = 'bold 58px "Dancing Script", Georgia, cursive';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.fillText('Merry Christmas', off.width / 2, off.height / 2 + 4);
+
+      const img = octx.getImageData(0, 0, off.width, off.height).data;
+      const dots = [];
+      const step = 4;
+      for (let y = 0; y < off.height; y += step) {
+        for (let x = 0; x < off.width; x += step) {
+          const a = img[(y * off.width + x) * 4 + 3];
+          if (a > 90) {
+            dots.push({
+              vx: (x - off.width / 2) * 0.85,
+              vy: -178 + (y - off.height / 2) * 0.85,
+              color: a > 190 ? '#ffe066' : '#f4b400',
+              r: 1.85,
+              glow: true,
+              progressKey: x / off.width
+            });
+          }
+        }
+      }
+      return dots;
+    }
+
+    function buildSceneLEDs() {
+      const step = 5.5;
+      ledGroups = {
+        window: [],
+        rug: [],
+        fireplace: [],
+        wreath: [],
+        tree: [],
+        text: sampleTextLEDs()
+      };
+
+      // 1. WINDOW
+      const wx0 = -282, wx1 = -148, wy0 = -122, wy1 = 52;
+      for (let y = wy0; y <= wy1; y += step) {
+        for (let x = wx0; x <= wx1; x += step) {
+          const isOuterFrame = x < wx0 + 12 || x > wx1 - 12 || y < wy0 + 12 || y > wy1 - 12;
+          const isCrossBar = Math.abs(x - (-215)) < 4 || Math.abs(y - (-35)) < 4;
+          if (isOuterFrame || isCrossBar) {
+            ledGroups.window.push({ vx: x, vy: y, color: '#c62828', r: 2.0 });
+          } else {
+            const curtainWidth = 18 + Math.sin((y - wy0) * 0.04) * 5;
+            const inLeftCurtain = x < wx0 + 12 + curtainWidth;
+            const inRightCurtain = x > wx1 - 12 - curtainWidth;
+            if (inLeftCurtain || inRightCurtain) {
+              ledGroups.window.push({ vx: x, vy: y, color: '#8e1b22', r: 1.85 });
+            } else {
+              const hash = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+              if (hash > 0.96) {
+                ledGroups.window.push({ vx: x, vy: y, color: '#e3f2fd', r: 1.7, twinkle: true });
+              } else {
+                ledGroups.window.push({ vx: x, vy: y, color: '#0d2342', r: 1.8 });
+              }
+            }
+          }
+        }
+      }
+
+      // 2. RUG
+      for (let y = 130; y <= 186; y += step) {
+        for (let x = -120; x <= 120; x += step) {
+          const norm = (x * x) / (116 * 116) + ((y - 158) * (y - 158)) / (25 * 25);
+          if (norm <= 1) {
+            let color = '#8b1a1a';
+            if (norm > 0.84) color = '#f6c445';
+            else if (norm > 0.72) color = '#b71c1c';
+            ledGroups.rug.push({ vx: x, vy: y, color, r: 1.9 });
+          }
+        }
+      }
+
+      // 3. FIREPLACE
+      for (let y = 26; y <= 146; y += step) {
+        for (let x = -78; x <= 78; x += step) {
+          if (y <= 38) {
+            ledGroups.fireplace.push({ vx: x, vy: y, color: '#5d3222', r: 2.0 });
+            continue;
+          }
+          if (Math.abs(x) > 68) continue;
+
+          const inFireArch = Math.abs(x) < 36 && y > 76 && (y > 98 || (x * x) / (36 * 36) + ((y - 98) * (y - 98)) / (22 * 22) <= 1);
+          if (inFireArch) {
+            const distFromCenter = Math.abs(x) / 34;
+            const flameHeight = 144 - (1 - distFromCenter * distFromCenter) * 52;
+            if (y >= flameHeight) {
+              const heat = (y - flameHeight) / 52;
+              const col = heat > 0.55 ? '#ffeb3b' : heat > 0.28 ? '#ff9800' : '#e64a19';
+              ledGroups.fireplace.push({ vx: x, vy: y, color: col, r: 2.1, fire: true });
+            } else {
+              ledGroups.fireplace.push({ vx: x, vy: y, color: '#1b0d0a', r: 1.7 });
+            }
+          } else {
+            const row = Math.floor((y - 38) / 11);
+            const isMortar = ((y - 38) % 11) < 2.2 || ((Math.abs(x + (row % 2) * 11) % 22) < 2.2);
+            ledGroups.fireplace.push({
+              vx: x,
+              vy: y,
+              color: isMortar ? '#3b1c14' : '#8d3624',
+              r: 1.95
+            });
+          }
+        }
+      }
+
+      // 4 Stockings
+      const stockingXs = [-45, -15, 15, 45];
+      stockingXs.forEach((sx, idx) => {
+        const mainCol = idx % 2 === 0 ? '#d32f2f' : '#2e7d32';
+        for (let y = 39; y <= 65; y += step) {
+          for (let x = sx - 7; x <= sx + 10; x += step) {
+            const isCuff = y <= 45 && Math.abs(x - sx) <= 7;
+            const isLeg = Math.abs(x - sx) <= 5.5 && y <= 61;
+            const isFoot = y >= 55 && x >= sx - 5.5 && x <= sx + 10;
+            if (isCuff) {
+              ledGroups.fireplace.push({ vx: x, vy: y, color: '#f5f5f5', r: 2.0 });
+            } else if (isLeg || isFoot) {
+              ledGroups.fireplace.push({ vx: x, vy: y, color: mainCol, r: 2.0 });
+            }
+          }
+        }
+      });
+
+      // 2 Candles
+      [-56, 56].forEach((cx) => {
+        for (let y = 6; y <= 25; y += step) {
+          for (let x = cx - 4; x <= cx + 4; x += step) {
+            ledGroups.fireplace.push({ vx: x, vy: y, color: '#fff8e1', r: 1.9 });
+          }
+        }
+        ledGroups.fireplace.push({ vx: cx, vy: 0, color: '#ffeb3b', r: 2.4, fire: true });
+        ledGroups.fireplace.push({ vx: cx, vy: -4, color: '#ff9800', r: 1.9, fire: true });
+      });
+
+      // 4. WREATH
+      for (let y = -96; y <= -16; y += step) {
+        for (let x = -40; x <= 40; x += step) {
+          const d = Math.hypot(x, y - (-58));
+          if (d >= 16 && d <= 36) {
+            const hash = Math.abs(Math.sin(x * 19.3 + y * 41.7) * 9182.1) % 1;
+            let color = hash > 0.5 ? '#2e7d32' : '#1b5e20';
+            if (hash > 0.88) color = '#e53935';
+            else if (hash > 0.83) color = '#ffd54f';
+            ledGroups.wreath.push({ vx: x, vy: y, color, r: 2.05 });
+          }
+        }
+      }
+      for (let y = -32; y <= -18; y += step) {
+        for (let x = -14; x <= 14; x += step) {
+          if (Math.abs(x) <= 4 || Math.abs(y - (-26)) <= Math.abs(x) * 0.45) {
+            ledGroups.wreath.push({ vx: x, vy: y, color: '#ef5350', r: 2.1 });
+          }
+        }
+      }
+
+      // 5. CHRISTMAS TREE & GIFTS
+      for (let y = 104; y <= 134; y += step) {
+        for (let x = 213; x <= 237; x += step) {
+          ledGroups.tree.push({ vx: x, vy: y, color: '#5d4037', r: 2.0 });
+        }
+      }
+      const tiers = [
+        { topY: -102, botY: -36, halfW: 38 },
+        { topY: -56, botY: 16, halfW: 58 },
+        { topY: -8, botY: 66, halfW: 78 },
+        { topY: 36, botY: 108, halfW: 96 }
+      ];
+      const treeMap = new Map();
+      tiers.forEach((tier) => {
+        for (let y = tier.topY; y <= tier.botY; y += step) {
+          const frac = (y - tier.topY) / (tier.botY - tier.topY);
+          const hw = frac * tier.halfW;
+          for (let x = 225 - hw; x <= 225 + hw; x += step) {
+            const gx = Math.round(x / step) * step;
+            const gy = Math.round(y / step) * step;
+            const key = gx + ',' + gy;
+            const hash = Math.abs(Math.sin(gx * 27.1 + gy * 63.4) * 5321.7) % 1;
+            let color = hash > 0.45 ? '#2e7d32' : '#1b5e20';
+            let twinkle = false;
+            if (hash > 0.91) { color = '#ff5252'; twinkle = true; }
+            else if (hash > 0.85) { color = '#ffd740'; twinkle = true; }
+            else if (hash > 0.80) { color = '#40c4ff'; twinkle = true; }
+            treeMap.set(key, { vx: gx, vy: gy, color, r: twinkle ? 2.3 : 2.0, twinkle });
+          }
+        }
+      });
+      treeMap.forEach((v) => ledGroups.tree.push(v));
+
+      // Star
+      for (let y = -128; y <= -100; y += step * 0.85) {
+        for (let x = 211; x <= 239; x += step * 0.85) {
+          const dx = Math.abs(x - 225);
+          const dy = Math.abs(y - (-114));
+          if (dx + dy <= 14 || (dx < 4 && dy < 15) || (dy < 4 && dx < 15)) {
+            ledGroups.tree.push({ vx: x, vy: y, color: '#fff176', r: 2.3, twinkle: true });
+          }
+        }
+      }
+
+      // Gifts
+      const gifts = [
+        { x0: 142, x1: 176, y0: 112, y1: 144, box: '#e53935', ribbon: '#ffd54f' },
+        { x0: 182, x1: 214, y0: 118, y1: 146, box: '#1e88e5', ribbon: '#ffffff' },
+        { x0: 238, x1: 272, y0: 116, y1: 146, box: '#43a047', ribbon: '#ff5252' },
+        { x0: 278, x1: 310, y0: 112, y1: 144, box: '#8e24aa', ribbon: '#ffd54f' }
+      ];
+      gifts.forEach((g) => {
+        for (let y = g.y0; y <= g.y1; y += step) {
+          for (let x = g.x0; x <= g.x1; x += step) {
+            const mx = (g.x0 + g.x1) / 2;
+            const my = (g.y0 + g.y1) / 2;
+            const isRibbon = Math.abs(x - mx) < 3.5 || Math.abs(y - my) < 3.5;
+            ledGroups.tree.push({
+              vx: x,
+              vy: y,
+              color: isRibbon ? g.ribbon : g.box,
+              r: 2.0
+            });
+          }
+        }
+      });
+    }
+
+    const TIMELINE = {
+      winStart: 0.6,
+      winEnd: 3.6,
+      rugStart: 3.8,
+      rugEnd: 5.2,
+      fireStart: 5.0,
+      fireEnd: 7.4,
+      wreathStart: 7.6,
+      wreathEnd: 9.8,
+      treeStart: 10.0,
+      treeEnd: 13.0,
+      textStart: 13.2,
+      textEnd: 17.2,
+      cardShowAt: 18.0
+    };
+
+    function easeInOut(t) {
+      return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    }
+
+    function clamp01(v) {
+      return Math.max(0, Math.min(1, v));
+    }
+
+    function getOrbPosition(t) {
+      if (t < TIMELINE.winStart) {
+        const p = easeInOut(t / TIMELINE.winStart);
+        return { x: -340 + p * 125, y: -200 + p * 165, active: true };
+      }
+      if (t < TIMELINE.winEnd) {
+        const p = (t - TIMELINE.winStart) / (TIMELINE.winEnd - TIMELINE.winStart);
+        return {
+          x: -215 + Math.sin(p * Math.PI * 3) * 52,
+          y: -110 + p * 150,
+          active: true
+        };
+      }
+      if (t < TIMELINE.rugEnd) {
+        const p = easeInOut((t - TIMELINE.winEnd) / (TIMELINE.rugEnd - TIMELINE.winEnd));
+        return { x: -215 + p * 215, y: 40 + p * 118, active: true };
+      }
+      if (t < TIMELINE.fireEnd) {
+        const p = (t - TIMELINE.fireStart) / (TIMELINE.fireEnd - TIMELINE.fireStart);
+        return {
+          x: Math.sin(p * Math.PI * 3) * 58,
+          y: 140 - p * 120,
+          active: true
+        };
+      }
+      if (t < TIMELINE.wreathEnd) {
+        const p = (t - TIMELINE.wreathStart) / (TIMELINE.wreathEnd - TIMELINE.wreathStart);
+        const angle = p * Math.PI * 2;
+        return {
+          x: Math.cos(angle) * 30,
+          y: -58 + Math.sin(angle) * 30,
+          active: true
+        };
+      }
+      if (t < TIMELINE.treeEnd) {
+        const p = (t - TIMELINE.treeStart) / (TIMELINE.treeEnd - TIMELINE.treeStart);
+        if (p < 0.25) {
+          const k = p / 0.25;
+          return { x: k * 225, y: -58 - k * 56, active: true };
+        }
+        const k = (p - 0.25) / 0.75;
+        return {
+          x: 225 + Math.sin(k * Math.PI * 4) * (25 + k * 55),
+          y: -114 + k * 245,
+          active: true
+        };
+      }
+      if (t < TIMELINE.textEnd) {
+        const p = (t - TIMELINE.textStart) / (TIMELINE.textEnd - TIMELINE.textStart);
+        if (p < 0.15) {
+          const k = p / 0.15;
+          return { x: 225 + (-230 - 225) * k, y: 130 + (-178 - 130) * k, active: true };
+        }
+        const k = (p - 0.15) / 0.85;
+        return {
+          x: -230 + k * 460,
+          y: -178 + Math.sin(k * Math.PI * 10) * 10,
+          active: true
+        };
+      }
+      const fade = clamp01(1 - (t - TIMELINE.textEnd) / 1.2);
+      return {
+        x: 230 + (t - TIMELINE.textEnd) * 35,
+        y: -178 - (t - TIMELINE.textEnd) * 20,
+        active: fade > 0.02,
+        alpha: fade
+      };
+    }
+
+    function drawBackground(scale) {
+      ctx.fillStyle = '#050203';
+      ctx.fillRect(0, 0, VW, VH);
+
+      ctx.strokeStyle = 'rgba(95, 12, 20, 0.16)';
+      ctx.lineWidth = 1;
+      const gap = Math.max(5, 6 * scale);
+      ctx.beginPath();
+      for (let x = 0; x < VW; x += gap) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, VH);
+      }
+      ctx.stroke();
+    }
+
+    function drawSnow(dt) {
+      ctx.fillStyle = '#ffffff';
+      for (const s of snowflakes) {
+        s.y += s.speed * dt;
+        s.x += s.drift * dt;
+        if (s.y > VH + 10) {
+          s.y = -10;
+          s.x = Math.random() * VW;
+        }
+        if (s.x > VW + 10) s.x = -10;
+        if (s.x < -10) s.x = VW + 10;
+
+        ctx.globalAlpha = s.alpha;
+        ctx.beginPath();
+        ctx.arc(s.x % VW, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function renderLEDGroup(dots, revealFrac, cx, cy, scale, t, mode) {
+      if (revealFrac <= 0) return;
+      const len = dots.length;
+      const visibleCount = mode === 'x' ? len : Math.floor(len * revealFrac);
+
+      for (let i = 0; i < visibleCount; i++) {
+        const d = dots[i];
+        if (mode === 'x' && d.progressKey > revealFrac) continue;
+
+        let px = cx + d.vx * scale;
+        let py = cy + d.vy * scale;
+        let rad = d.r * scale;
+
+        if (d.fire) {
+          const flicker = Math.sin(t * 11 + d.vx * 0.4 + d.vy * 0.2);
+          py += flicker * 1.4 * scale;
+          rad *= 0.88 + 0.25 * Math.abs(flicker);
+        } else if (d.twinkle) {
+          const tw = 0.65 + 0.35 * Math.sin(t * 4.2 + d.vx * 0.3 + d.vy * 0.5);
+          ctx.globalAlpha = tw;
+          rad *= 0.9 + 0.2 * tw;
+        } else {
+          ctx.globalAlpha = 0.94;
+        }
+
+        ctx.fillStyle = d.color;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawOrb(orb, cx, cy, scale, dt) {
+      if (!orb.active) return;
+      const ox = cx + orb.x * scale;
+      const oy = cy + orb.y * scale;
+      const alpha = orb.alpha !== undefined ? orb.alpha : 1;
+
+      orbTrail.push({ x: ox, y: oy, life: 1.0, r: (2 + Math.random() * 2.5) * scale });
+      if (orbTrail.length > 26) orbTrail.shift();
+
+      for (let i = orbTrail.length - 1; i >= 0; i--) {
+        const p = orbTrail[i];
+        p.life -= dt * 2.1;
+        if (p.life <= 0) {
+          orbTrail.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(255, 224, 110, ${p.life * 0.55 * alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const glowR = 34 * scale;
+      const grad = ctx.createRadialGradient(ox, oy, 1, ox, oy, glowR);
+      grad.addColorStop(0, `rgba(255, 255, 240, ${0.98 * alpha})`);
+      grad.addColorStop(0.28, `rgba(255, 215, 80, ${0.72 * alpha})`);
+      grad.addColorStop(1, 'rgba(255, 170, 0, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ox, oy, glowR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const FULL_MESSAGE =
+      'Sắp đến ngày lễ giáng sinh, trời đã bắt đầu lạnh rùi bạn nhớ mặc áo ấm vào nhaaaaa ♡!\n\n' +
+      'Gửi bạn một vài lời chúc nhỏ nhỏ. Chúc bạn có một giáng sinh an lành, ấm áp, ngập tràn những yêu thương và cùng những điều hạnh phúc nhất. Mong bạn sẽ luôn nở nụ cười xinh trên môi, và mong rằng những điều tốt đẹp sẽ đến bên bạn nha.';
+    const FINAL_LINE = 'GIÁNG SINH VUI VẺ.';
+
+    let cardShown = false;
+    let cardManuallyHidden = false;
+    let typingStarted = false;
+    let typingTimer = null;
+
+    function startTypewriter() {
+      if (typingStarted) return;
+      typingStarted = true;
+      cardTextEl.innerHTML = '';
+
+      let idx = 0;
+      const textNode = document.createTextNode('');
+      const cursor = document.createElement('span');
+      cursor.className = 'cursor';
+      cardTextEl.appendChild(textNode);
+      cardTextEl.appendChild(cursor);
+
+      function stepType() {
+        if (idx < FULL_MESSAGE.length) {
+          textNode.nodeValue += FULL_MESSAGE[idx];
+          idx++;
+          typingTimer = setTimeout(stepType, 38);
+        } else {
+          const endSpan = document.createElement('span');
+          endSpan.className = 'highlight-end';
+          cardTextEl.insertBefore(endSpan, cursor);
+          let j = 0;
+          function stepEnd() {
+            if (j < FINAL_LINE.length) {
+              endSpan.textContent += FINAL_LINE[j];
+              j++;
+              typingTimer = setTimeout(stepEnd, 65);
+            } else {
+              setTimeout(() => {
+                cursor.style.display = 'none';
+              }, 1400);
+            }
+          }
+          typingTimer = setTimeout(stepEnd, 220);
+        }
+      }
+      typingTimer = setTimeout(stepType, 450);
+    }
+
+    function resetAnimation() {
+      clearTimeout(typingTimer);
+      typingStarted = false;
+      cardShown = false;
+      cardManuallyHidden = false;
+      greetingCard.classList.remove('show');
+      greetingCard.setAttribute('aria-hidden', 'true');
+      cardTextEl.innerHTML = '';
+      orbTrail.length = 0;
+      t0 = performance.now();
+      prev = t0;
+    }
+
+    btnReplay.addEventListener('click', resetAnimation);
+
+    btnCloseCard.addEventListener('click', () => {
+      greetingCard.classList.remove('show');
+      greetingCard.setAttribute('aria-hidden', 'true');
+      cardManuallyHidden = true;
+    });
+
+    let audioCtx = null;
+    let musicPlaying = false;
+    let musicInterval = null;
+
+    const MELODY = [
+      [392, 0.35], [523.25, 0.35], [523.25, 0.18], [587.33, 0.18], [523.25, 0.18], [493.88, 0.18],
+      [440, 0.35], [440, 0.35], [440, 0.35],
+      [587.33, 0.35], [587.33, 0.18], [659.25, 0.18], [587.33, 0.18], [523.25, 0.18],
+      [493.88, 0.35], [392, 0.35], [392, 0.35],
+      [659.25, 0.35], [659.25, 0.18], [698.46, 0.18], [659.25, 0.18], [587.33, 0.18],
+      [523.25, 0.35], [440, 0.35], [392, 0.18], [392, 0.18],
+      [440, 0.35], [587.33, 0.35], [493.88, 0.35], [523.25, 0.7]
+    ];
+
+    function playNote(freq, dur) {
+      if (!audioCtx || !musicPlaying) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const now = audioCtx.currentTime;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 1.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur * 1.2);
+    }
+
+    function toggleMusic() {
+      if (!musicPlaying) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        musicPlaying = true;
+        btnMusic.textContent = '🎵 Nhạc: Bật';
+        btnMusic.classList.add('active');
+
+        let noteIdx = 0;
+        function scheduleNext() {
+          if (!musicPlaying) return;
+          const [freq, dur] = MELODY[noteIdx];
+          playNote(freq, dur);
+          noteIdx = (noteIdx + 1) % MELODY.length;
+          musicInterval = setTimeout(scheduleNext, dur * 1000);
+        }
+        scheduleNext();
+      } else {
+        musicPlaying = false;
+        clearTimeout(musicInterval);
+        btnMusic.textContent = '🎵 Nhạc: Tắt';
+        btnMusic.classList.remove('active');
+      }
+    }
+
+    btnMusic.addEventListener('click', toggleMusic);
+
+    let t0 = performance.now();
+    let prev = t0;
+
+    function frame(now) {
+      const t = (now - t0) / 1000;
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+
+      const scale = getScale();
+      const cx = VW / 2;
+      const cy = VH / 2 + 12 * scale;
+
+      drawBackground(scale);
+      drawSnow(dt);
+
+      const pWin = clamp01((t - TIMELINE.winStart) / (TIMELINE.winEnd - TIMELINE.winStart));
+      const pRug = clamp01((t - TIMELINE.rugStart) / (TIMELINE.rugEnd - TIMELINE.rugStart));
+      const pFire = clamp01((t - TIMELINE.fireStart) / (TIMELINE.fireEnd - TIMELINE.fireStart));
+      const pWreath = clamp01((t - TIMELINE.wreathStart) / (TIMELINE.wreathEnd - TIMELINE.wreathStart));
+      const pTree = clamp01((t - TIMELINE.treeStart) / (TIMELINE.treeEnd - TIMELINE.treeStart));
+      const pText = clamp01((t - TIMELINE.textStart) / (TIMELINE.textEnd - TIMELINE.textStart));
+
+      renderLEDGroup(ledGroups.window, pWin, cx, cy, scale, t);
+      renderLEDGroup(ledGroups.rug, pRug, cx, cy, scale, t);
+      renderLEDGroup(ledGroups.fireplace, pFire, cx, cy, scale, t);
+      renderLEDGroup(ledGroups.wreath, pWreath, cx, cy, scale, t);
+      renderLEDGroup(ledGroups.tree, pTree, cx, cy, scale, t);
+      renderLEDGroup(ledGroups.text, pText, cx, cy, scale, t, 'x');
+
+      const orb = getOrbPosition(t);
+      drawOrb(orb, cx, cy, scale, dt);
+
+      if (t >= TIMELINE.cardShowAt && !cardShown && !cardManuallyHidden) {
+        cardShown = true;
+        greetingCard.classList.add('show');
+        greetingCard.setAttribute('aria-hidden', 'false');
+        startTypewriter();
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('load', () => {
+      resize();
+      t0 = performance.now();
+      prev = t0;
+      requestAnimationFrame(frame);
+    });
+  </script>
+</body>
+</html>
